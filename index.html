@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stocky • Controle de Estoque</title>
+
+<style>
+:root {
+  --roxo: #6c2bd9;
+  --preto: #111;
+  --cinza: #666;
+  --branco: #fff;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #f6f6f9;
+}
+
+.hidden { display: none; }
+
+header {
+  background: var(--roxo);
+  color: white;
+  padding: 16px;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  width: 42px;
+}
+
+main {
+  padding: 16px;
+  padding-bottom: 90px;
+}
+
+.card {
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+input, button, textarea {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+}
+
+button {
+  background: var(--roxo);
+  color: white;
+  border: none;
+  font-weight: 600;
+}
+
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  display: flex;
+  border-top: 1px solid #ddd;
+}
+
+nav button {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 12px;
+  color: var(--cinza);
+}
+
+nav button.active {
+  color: var(--roxo);
+  font-weight: 700;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<main id="auth">
+  <div class="card">
+    <h3>🔐 Login</h3>
+    <input id="loginEmail" placeholder="Email">
+    <input id="loginSenha" type="password" placeholder="Senha">
+    <button onclick="login()">Entrar</button>
+    <button onclick="mostrarCadastro()" style="background:#eee;color:#333">Criar conta</button>
+  </div>
+
+  <div class="card hidden" id="cadastro">
+    <h3>📝 Criar conta</h3>
+    <input id="cadNome" placeholder="Nome">
+    <input id="cadEmail" placeholder="Email">
+    <input id="cadSenha" type="password" placeholder="Senha">
+    <button onclick="criarConta()">Cadastrar</button>
+  </div>
+</main>
+
+<!-- SISTEMA -->
+<div id="sistema" class="hidden">
+
+<header>
+  <div class="header-content">
+    <svg class="logo" viewBox="0 0 64 64">
+      <rect x="6" y="6" width="52" height="52" rx="14" fill="white"/>
+      <rect x="18" y="18" width="28" height="28" rx="6" fill="#6c2bd9"/>
+    </svg>
+    <strong>Stocky</strong>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <h3>➕ Entrada de Produto</h3>
+    <input id="produtoEntrada" placeholder="Produto">
+    <input id="categoriaEntrada" placeholder="Categoria">
+    <input id="quantidadeEntrada" type="number" placeholder="Quantidade">
+    <button onclick="add('entrada')">Salvar</button>
+  </div>
+
+  <div class="card">
+    <h3>➖ Saída de Produto</h3>
+    <input id="produtoSaida" placeholder="Produto">
+    <input id="categoriaSaida" placeholder="Categoria">
+    <input id="quantidadeSaida" type="number" placeholder="Quantidade">
+    <button onclick="add('saida')">Salvar</button>
+  </div>
+
+  <div class="card">
+    <h3>🕒 Histórico</h3>
+    <div id="lista"></div>
+  </div>
+</main>
+
+<nav>
+  <button onclick="logout()">Sair</button>
+</nav>
+
+</div>
+
+<script>
+let usuarios = JSON.parse(localStorage.getItem("usuarios")) || [];
+let usuarioLogado = JSON.parse(localStorage.getItem("usuarioLogado"));
+
+function mostrarCadastro() {
+  document.getElementById("cadastro").classList.toggle("hidden");
+}
+
+function criarConta() {
+  const nome = cadNome.value;
+  const email = cadEmail.value;
+  const senha = cadSenha.value;
+
+  if (!nome || !email || !senha) return alert("Preencha tudo");
+
+  if (usuarios.find(u => u.email === email)) return alert("Email já cadastrado");
+
+  usuarios.push({ nome, email, senha, lancamentos: [] });
+  localStorage.setItem("usuarios", JSON.stringify(usuarios));
+  alert("Conta criada!");
+}
+
+function login() {
+  const email = loginEmail.value;
+  const senha = loginSenha.value;
+
+  const user = usuarios.find(u => u.email === email && u.senha === senha);
+  if (!user) return alert("Dados inválidos");
+
+  localStorage.setItem("usuarioLogado", JSON.stringify(user.email));
+  iniciar();
+}
+
+function iniciar() {
+  usuarioLogado = localStorage.getItem("usuarioLogado");
+  if (usuarioLogado) {
+    auth.classList.add("hidden");
+    sistema.classList.remove("hidden");
+    render();
+  }
+}
+
+function add(tipo) {
+  const p = document.getElementById(`produto${cap(tipo)}`).value;
+  const c = document.getElementById(`categoria${cap(tipo)}`).value;
+  const q = Number(document.getElementById(`quantidade${cap(tipo)}`).value);
+
+  const user = usuarios.find(u => u.email === usuarioLogado);
+  user.lancamentos.push({ p, c, q, tipo, data: new Date().toLocaleDateString("pt-BR") });
+  localStorage.setItem("usuarios", JSON.stringify(usuarios));
+  render();
+}
+
+function render() {
+  const user = usuarios.find(u => u.email === usuarioLogado);
+  lista.innerHTML = "";
+  user.lancamentos.forEach(l => {
+    lista.innerHTML += `<div>${l.data} • ${l.p} • ${l.tipo} • ${l.q}</div>`;
+  });
+}
+
+function logout() {
+  localStorage.removeItem("usuarioLogado");
+  location.reload();
+}
+
+function cap(t){ return t.charAt(0).toUpperCase()+t.slice(1); }
+
+iniciar();
+</script>
+
+</body>
+</html>
